@@ -1,0 +1,281 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared hardened helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['work', 'study', 'personal', 'health', 'errands'];
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isValidOptionalTimeStr(t) {
+      return t is string && (t == '' || (t.size() == 5 && t.matches('^\\d{2}:\\d{2}$')));
+    }
+
+    function isValidTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'notes', 'dueDate', 'dueTime',
+          'priority', 'category', 'estimatedMinutes', 'completed',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'notes', 'dueDate', 'dueTime',
+          'priority', 'category', 'estimatedMinutes', 'completed',
+          'completedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.notes is string && data.notes.size() <= 1000
+        && isValidDateStr(data.dueDate)
+        && isValidOptionalTimeStr(data.dueTime)
+        && data.priority in ['low', 'medium', 'high']
+        && isValidCategory(data.category)
+        && data.estimatedMinutes is number && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 720
+        && data.completed is bool
+        && (!('completedAt' in data) || (data.completedAt is string && data.completedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimetableBlock(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'dayOfWeek', 'startTime', 'endTime',
+          'category', 'location', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'dayOfWeek', 'startTime', 'endTime',
+          'category', 'location', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.dayOfWeek is number && data.dayOfWeek >= 0 && data.dayOfWeek <= 6
+        && isValidTimeStr(data.startTime)
+        && isValidTimeStr(data.endTime)
+        && isValidCategory(data.category)
+        && data.location is string && data.location.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarEvent(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'date', 'startTime', 'endTime',
+          'category', 'location', 'notes', 'reminderMinutes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'date', 'startTime', 'endTime',
+          'category', 'location', 'notes', 'reminderMinutes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && isValidDateStr(data.date)
+        && isValidTimeStr(data.startTime)
+        && isValidTimeStr(data.endTime)
+        && isValidCategory(data.category)
+        && data.location is string && data.location.size() <= 160
+        && data.notes is string && data.notes.size() <= 1000
+        && data.reminderMinutes is number && data.reminderMinutes >= 0 && data.reminderMinutes <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReminderItem(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'message', 'scheduledAt', 'repeat',
+          'category', 'status', 'soundEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'message', 'scheduledAt', 'repeat',
+          'category', 'status', 'soundEnabled', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.message is string && data.message.size() <= 400
+        && data.scheduledAt is string && data.scheduledAt.size() >= 16 && data.scheduledAt.size() <= 40
+        && data.repeat in ['once', 'daily', 'weekdays', 'weekly']
+        && isValidCategory(data.category)
+        && data.status in ['active', 'snoozed', 'dismissed']
+        && data.soundEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'theme', 'dailyTaskGoal', 'soundAlerts',
+          'defaultReminderMinutes', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'theme', 'dailyTaskGoal', 'soundAlerts',
+          'defaultReminderMinutes', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.theme in ['light', 'dark']
+        && data.dailyTaskGoal is number && data.dailyTaskGoal >= 1 && data.dailyTaskGoal <= 30
+        && data.soundAlerts is bool
+        && data.defaultReminderMinutes is number && data.defaultReminderMinutes >= 0 && data.defaultReminderMinutes <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      // Tasks
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(taskId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId)
+          && isValidTask(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'completedAt', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'notes', 'dueDate', 'dueTime', 'priority',
+              'category', 'estimatedMinutes', 'completed', 'completedAt', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(taskId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Personal Timetable Blocks
+      match /timetable/{blockId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(blockId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(blockId)
+          && isValidTimetableBlock(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(blockId)
+          && isValidTimetableBlock(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'dayOfWeek', 'startTime', 'endTime', 'category', 'location', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(blockId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Calendar Events
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(eventId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(eventId)
+          && isValidCalendarEvent(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(eventId)
+          && isValidCalendarEvent(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'date', 'startTime', 'endTime', 'category',
+            'location', 'notes', 'reminderMinutes', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(eventId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Smart Reminders
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(reminderId)
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reminderId)
+          && isValidReminderItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reminderId)
+          && isValidReminderItem(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledAt', 'updatedAt'])
+              && incoming().status in ['active', 'snoozed', 'dismissed'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'message', 'scheduledAt', 'repeat',
+              'category', 'status', 'soundEnabled', 'updatedAt'
+            ])
+          );
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(reminderId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Non-PII User Settings
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && settingId == 'preferences'
+          && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && settingId == 'preferences'
+          && isValidUserSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && settingId == 'preferences'
+          && isValidUserSettings(incoming(), userId)
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme', 'dailyTaskGoal', 'soundAlerts', 'defaultReminderMinutes', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}

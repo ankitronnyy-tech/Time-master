@@ -1,0 +1,8 @@
+{
+  "name": "TimeMaster",
+  "description": "Smart time management app to plan daily tasks, manage timetables, schedule calendar events, set reminders, and track productivity.\n",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

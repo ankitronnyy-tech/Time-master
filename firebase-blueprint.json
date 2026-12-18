@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Task",
+      "description": "A user task with priority, category, deadline, optional reminder, and completion status.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "dueDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dueTime": {
+          "type": "string",
+          "maxLength": 5,
+          "pattern": "^(\\d{2}:\\d{2})?$"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["work", "study", "personal", "health", "errands"]
+        },
+        "estimatedMinutes": {
+          "type": "number",
+          "description": "Estimated task duration in minutes (5 to 720)."
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "completedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "notes",
+        "dueDate",
+        "dueTime",
+        "priority",
+        "category",
+        "estimatedMinutes",
+        "completed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimetableBlock": {
+      "title": "TimetableBlock",
+      "description": "A recurring weekly routine or study block in the user's personal timetable.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "dayOfWeek": {
+          "type": "number",
+          "description": "0 = Sunday through 6 = Saturday"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["work", "study", "personal", "health", "errands"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "dayOfWeek",
+        "startTime",
+        "endTime",
+        "category",
+        "location",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "A scheduled calendar event on a specific date with optional reminder lead time.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "startTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "endTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["work", "study", "personal", "health", "errands"]
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reminderMinutes": {
+          "type": "number",
+          "description": "Minutes before event to trigger a reminder (0, 5, 10, 15, 30, 60)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "date",
+        "startTime",
+        "endTime",
+        "category",
+        "location",
+        "notes",
+        "reminderMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "A custom smart reminder with scheduled trigger timestamp, repeat rule, and active state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "scheduledAt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 40
+        },
+        "repeat": {
+          "type": "string",
+          "enum": ["once", "daily", "weekdays", "weekly"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["work", "study", "personal", "health", "errands"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "snoozed", "dismissed"]
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "message",
+        "scheduledAt",
+        "repeat",
+        "category",
+        "status",
+        "soundEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Non-PII workspace preferences for theme, sound alerts, and daily goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "dailyTaskGoal": {
+          "type": "number",
+          "description": "Target completed tasks per day (1 to 30)."
+        },
+        "soundAlerts": {
+          "type": "boolean"
+        },
+        "defaultReminderMinutes": {
+          "type": "number",
+          "description": "Default reminder lead time in minutes (0 to 120)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "theme",
+        "dailyTaskGoal",
+        "soundAlerts",
+        "defaultReminderMinutes",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": {
+        "$ref": "#/entities/Task"
+      },
+      "description": "Personal daily tasks owned strictly by userId."
+    },
+    "/users/{userId}/timetable/{blockId}": {
+      "schema": {
+        "$ref": "#/entities/TimetableBlock"
+      },
+      "description": "Recurring weekly timetable blocks owned strictly by userId."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": {
+        "$ref": "#/entities/CalendarEvent"
+      },
+      "description": "Calendar events owned strictly by userId."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": {
+        "$ref": "#/entities/ReminderItem"
+      },
+      "description": "Custom reminders and notification schedules owned strictly by userId."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/UserSettings"
+      },
+      "description": "Non-PII workspace preferences owned strictly by userId (doc id: preferences)."
+    }
+  }
+}
